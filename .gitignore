@@ -31,6 +31,3 @@ automation.json
 jobs.json
 logs/
 *.log
-
-# Nested git repos
-postiz_studio/
