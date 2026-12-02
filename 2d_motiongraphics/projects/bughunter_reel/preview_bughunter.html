@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link rel="icon" href="data:,"/>
+<title>Claude-BugHunter — Warm Light-Editorial 2.5D Reels Engine</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    background: #EAE4D8;
+    color: #12151E;
+    font-family: "Inter Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+  }
+  #root {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .stage-shell {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #F7F4EE;
+    transform-origin: top center;
+  }
+  .stage-viewport {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    perspective: 1150px;
+    perspective-origin: 50% 48%;
+    overflow: hidden;
+    background: linear-gradient(165deg, #F7F4EE 0%, #EFEAE0 55%, #E9E2D4 100%);
+  }
+  .world-3d {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .layer-3d {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .mono {
+    font-family: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, Consolas, monospace;
+  }
+  .editorial-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(248, 245, 239, 0.92));
+    border: 1px solid rgba(18, 21, 30, 0.09);
+    box-shadow:
+      0 24px 52px rgba(18, 22, 34, 0.13),
+      0 4px 12px rgba(18, 22, 34, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .editorial-pill {
+    background: rgba(255, 253, 249, 0.88);
+    border: 1px solid rgba(18, 21, 30, 0.11);
+    box-shadow:
+      0 18px 42px rgba(18, 22, 34, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .device-screen {
+    background: linear-gradient(160deg, #0F1420 0%, #090D16 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 26px 56px rgba(18, 22, 34, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="bughunter_motion.js"></script>
+</body>
+</html>

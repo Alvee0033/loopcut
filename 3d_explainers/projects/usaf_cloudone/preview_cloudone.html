@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>USAF Cloud One Breach // 3D Explainer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    body.preview-mode {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #f1f5f9;
+    }
+
+    body.render-mode {
+      display: block;
+      background: #f1f5f9;
+    }
+
+    /* 9:16 Phone Frame in preview mode: 405x720 scaling 1080x1920 by 0.375 */
+    #phone-frame {
+      position: relative;
+      width: 405px;
+      height: 720px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+      background: #f8fafc;
+    }
+
+    body.render-mode #phone-frame {
+      width: 1080px;
+      height: 1920px;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    #native-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1080px;
+      height: 1920px;
+      transform-origin: top left;
+      transform: scale(0.375);
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    body.render-mode #native-stage {
+      transform: scale(1);
+    }
+
+    #stage-root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      z-index: 1;
+    }
+
+    #caption-root {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 84px;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      padding: 0 56px;
+      pointer-events: none;
+    }
+
+    .caption-pill {
+      max-width: 960px;
+      padding: 22px 38px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+      color: #0f172a;
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.24;
+      letter-spacing: -0.01em;
+      text-align: center;
+    }
+
+    .caption-pill.hero-hook {
+      font-size: 46px;
+      font-weight: 900;
+      padding: 26px 44px;
+      line-height: 1.18;
+    }
+
+    /* Clean light transport controls BELOW the 9:16 frame */
+    #preview-controls {
+      width: 405px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "JetBrains Mono", "Fira Code", monospace;
+      font-size: 12px;
+      color: #0f172a;
+    }
+
+    body.render-mode #preview-controls {
+      display: none !important;
+    }
+
+    #play-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #0284c7;
+      background: #0ea5e9;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 68px;
+    }
+
+    #scrubber {
+      flex: 1;
+      accent-color: #0ea5e9;
+      cursor: pointer;
+    }
+
+    #time-readout {
+      min-width: 86px;
+      text-align: right;
+      color: #334155;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="preview-mode">
+  <div id="phone-frame">
+    <div id="native-stage">
+      <div id="stage-root"></div>
+      <div id="caption-root"></div>
+    </div>
+  </div>
+
+  <div id="preview-controls">
+    <button id="play-btn" type="button">PLAY</button>
+    <input id="scrubber" type="range" min="0" max="90" step="0.05" value="0" />
+    <span id="time-readout">00.0 / 90.0s</span>
+  </div>
+
+  <audio id="vo-audio" src="./cloudone_full_audio.m4a?v=c1_col_v3" preload="auto"></audio>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+  <script src="./cloudone_react.js?v=c1_col_v3"></script>
+
+  <script>
+    (function () {
+      const TOTAL_DURATION = 90.0;
+      const BPM = 132.0;
+      const params = new URLSearchParams(window.location.search);
+      const isRender = params.get("render") === "1";
+
+      if (isRender) {
+        document.body.classList.remove("preview-mode");
+        document.body.classList.add("render-mode");
+      }
+
+      // 18 concise captions (max 6-9 words; S01 2-line hero hook)
+      const CAPTIONS = [
+        "THEY HACKED THE\nU.S. AIR FORCE CLOUD",
+        "Cloud One spans AWS, Azure, Google, and Oracle",
+        "Hackers slipped through an unpatched upgrade gap",
+        "They breached the cloud's Control Plane",
+        "CBC2 aggregates North American air defense radar",
+        "TICMS tracks munitions across 200+ global sites",
+        "Emergency lockdown pauses migrations and updates",
+        "Admin keys revoked as Cyber Command responds",
+        "Automated attacks break out under 30 seconds",
+        "Behavioral Cyber AI spots rogue tokens instantly",
+        "8-millisecond AI containment beats 30-second attacks",
+        "Zero Trust verifies every user and workload",
+        "Microsegmentation blocks RDP, SSH, and SMB paths",
+        "Breach trapped inside one quarantined container",
+        "CBC2 radar and TICMS munitions grids shielded",
+        "Continuous telemetry locks every API identity",
+        "Mission resilience restored at machine speed",
+        "Autonomous Cyber AI secured Cloud One"
+      ];
+
+      const stageRootEl = document.getElementById("stage-root");
+      const captionRootEl = document.getElementById("caption-root");
+      const audioEl = document.getElementById("vo-audio");
+      const playBtn = document.getElementById("play-btn");
+      const scrubber = document.getElementById("scrubber");
+      const timeReadout = document.getElementById("time-readout");
+
+      const stageReactRoot = window.ReactDOM.createRoot(stageRootEl);
+      const captionReactRoot = window.ReactDOM.createRoot(captionRootEl);
+
+      function FallbackStage({ time, sceneIndex }) {
+        return React.createElement(
+          "div",
+          {
+            style: {
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%)",
+              color: "#475569",
+              fontFamily: "system-ui, sans-serif",
+              fontSize: "26px",
+              fontWeight: 700
+            }
+          },
+          `CLOUD ONE 3D STAGE // S${String(sceneIndex + 1).padStart(2, "0")} // ${time.toFixed(2)}s`
+        );
+      }
+
+      function CaptionOverlay({ sceneIndex }) {
+        const isHero = sceneIndex === 0;
+        const text = CAPTIONS[sceneIndex] || "";
+        return React.createElement(
+          "div",
+          {
+            className: `caption-pill ${isHero ? "hero-hook" : ""}`,
+            style: { whiteSpace: "pre-line" }
+          },
+          text
+        );
+      }
+
+      let currentTime = parseFloat(params.get("t") || "0") || 0;
+      let isPlaying = false;
+      let lastRaf = 0;
+
+      function renderAtTime(t) {
+        currentTime = Math.max(0, Math.min(TOTAL_DURATION, t));
+        const idx = Math.min(17, Math.floor(Math.min(currentTime, TOTAL_DURATION - 0.0001) / 5.0));
+        const sceneProgress = (currentTime - idx * 5.0) / 5.0;
+        const beatPhase = (currentTime * (BPM / 60.0)) % 1.0;
+        const beatPulse = Math.exp(-beatPhase * 6.5);
+
+        const StageComp = window.CloudOneStage || FallbackStage;
+        const doRender = () => {
+          stageReactRoot.render(
+            React.createElement(StageComp, {
+              time: currentTime,
+              t: currentTime,
+              sceneIndex: idx,
+              sceneProgress,
+              beatPulse,
+              isRender,
+              duration: TOTAL_DURATION
+            })
+          );
+          captionReactRoot.render(React.createElement(CaptionOverlay, { sceneIndex: idx }));
+        };
+
+        if (isRender && typeof window.ReactDOM.flushSync === "function") {
+          window.ReactDOM.flushSync(doRender);
+        } else {
+          doRender();
+        }
+
+        if (!isRender) {
+          scrubber.value = currentTime.toFixed(2);
+          timeReadout.textContent = `${currentTime.toFixed(1).padStart(4, "0")} / 90.0s`;
+        }
+      }
+
+      window.TOTAL_DURATION = TOTAL_DURATION;
+      window.setRenderTime = function (t) {
+        isPlaying = false;
+        renderAtTime(Number(t) || 0);
+      };
+
+      function tick(now) {
+        if (!isPlaying) return;
+        const dt = lastRaf ? (now - lastRaf) / 1000.0 : 0;
+        lastRaf = now;
+
+        if (audioEl && !audioEl.paused && !isNaN(audioEl.currentTime)) {
+          if (Math.abs(audioEl.currentTime - currentTime) > 0.12) {
+            currentTime = audioEl.currentTime;
+          } else {
+            currentTime += dt;
+          }
+        } else {
+          currentTime += dt;
+        }
+
+        if (currentTime >= TOTAL_DURATION) {
+          currentTime = TOTAL_DURATION;
+          isPlaying = false;
+          if (audioEl) audioEl.pause();
+          playBtn.textContent = "PLAY";
+          renderAtTime(currentTime);
+          return;
+        }
+
+        renderAtTime(currentTime);
+        requestAnimationFrame(tick);
+      }
+
+      if (!isRender) {
+        playBtn.addEventListener("click", async () => {
+          if (isPlaying) {
+            isPlaying = false;
+            playBtn.textContent = "PLAY";
+            if (audioEl) audioEl.pause();
+          } else {
+            if (currentTime >= TOTAL_DURATION) currentTime = 0;
+            isPlaying = true;
+            playBtn.textContent = "PAUSE";
+            lastRaf = performance.now();
+            if (audioEl) {
+              try {
+                audioEl.muted = false;
+                audioEl.volume = 1.0;
+                audioEl.currentTime = currentTime;
+                await audioEl.play();
+              } catch (e) {}
+            }
+            requestAnimationFrame(tick);
+          }
+        });
+
+        scrubber.addEventListener("input", () => {
+          const v = parseFloat(scrubber.value);
+          if (audioEl) {
+            try { audioEl.currentTime = v; } catch (e) {}
+          }
+          renderAtTime(v);
+        });
+      }
+
+      renderAtTime(currentTime);
+    })();
+  </script>
+</body>
+</html>

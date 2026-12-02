@@ -1,0 +1,36 @@
+# Media & Rendered Outputs
+Rendered_Videos/
+*.mp4
+*.mov
+*.webm
+*.wav
+*.m4a
+*.mp3
+*.avi
+
+# Python & Node Artifacts
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.next/
+dist/
+build/
+tmp/
+/tmp/
+
+# Secrets, Env & Local State
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*secret*
+*credentials*
+automation.json
+jobs.json
+logs/
+*.log
+
+# Nested git repos
+postiz_studio/

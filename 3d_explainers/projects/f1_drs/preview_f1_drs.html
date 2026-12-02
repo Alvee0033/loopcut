@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>F1 DRS // 85mm Aerodynamic & 200-Bar Hydraulic Explainer</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --f1-red: #e10600;
+      --f1-cyan: #0ea5e9;
+      --f1-green: #00d26a;
+      --f1-amber: #f59e0b;
+      --glass: rgba(15, 18, 24, 0.86);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, #0b0e14 80%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    body.render-mode {
+      background: #000;
+      display: block;
+      width: 1080px;
+      height: 1920px;
+      min-height: 1920px;
+    }
+
+    .phone-shell {
+      position: relative;
+      width: 405px;
+      height: 720px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+      background: #cbd5e1;
+    }
+
+    body.render-mode .phone-shell {
+      width: 1080px;
+      height: 1920px;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    #stage-mount {
+      width: 1080px;
+      height: 1920px;
+      transform: scale(0.375);
+      transform-origin: top left;
+      position: relative;
+      background: #cbd5e1;
+      overflow: hidden;
+    }
+
+    body.render-mode #stage-mount {
+      transform: none;
+    }
+
+    .controls-bar {
+      margin-top: 14px;
+      width: 405px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 18, 24, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    body.render-mode .controls-bar {
+      display: none !important;
+    }
+
+    .btn-play {
+      background: var(--f1-red);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+    }
+
+    .scrubber {
+      flex: 1;
+      accent-color: var(--f1-red);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 74px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div id="stage-mount"></div>
+  </div>
+
+  <div class="controls-bar">
+    <button class="btn-play" id="btn-play">PLAY</button>
+    <input class="scrubber" id="scrubber" type="range" min="0" max="60" step="0.01" value="0" />
+    <div class="time-readout" id="time-readout">00.0 / 60.0s</div>
+  </div>
+
+  <audio id="vo-audio" src="./f1_drs_full_audio.m4a" preload="auto"></audio>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js" crossorigin></script>
+  <script src="./f1_drs_react.js"></script>
+
+  <script>
+    (function () {
+      const DURATION = 60.0;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('render') === '1') {
+        document.body.classList.add('render-mode');
+      }
+
+      const mount = document.getElementById('stage-mount');
+      const root = ReactDOM.createRoot(mount);
+      const audio = document.getElementById('vo-audio');
+      const btnPlay = document.getElementById('btn-play');
+      const scrubber = document.getElementById('scrubber');
+      const timeReadout = document.getElementById('time-readout');
+
+      let currentSec = Math.max(0, Math.min(DURATION, parseFloat(params.get('t') || '0') || 0));
+      let playing = false;
+
+      function updateControlsUI(t) {
+        scrubber.value = t.toFixed(2);
+        timeReadout.textContent = `${t.toFixed(1).padStart(4, '0')} / 60.0s`;
+      }
+
+      window.setRenderTime = function (t) {
+        currentSec = Math.max(0, Math.min(DURATION, Number(t) || 0));
+        updateControlsUI(currentSec);
+        if (window.Stage3DApp) {
+          ReactDOM.flushSync(function () {
+            root.render(React.createElement(window.Stage3DApp, { timeSec: currentSec }));
+          });
+        }
+      };
+
+      function tick() {
+        if (!playing) return;
+        if (!audio.paused) {
+          currentSec = audio.currentTime % DURATION;
+        }
+        window.setRenderTime(currentSec);
+        requestAnimationFrame(tick);
+      }
+
+      if (params.get('render') !== '1') {
+        btnPlay.addEventListener('click', async function () {
+          if (playing) {
+            audio.pause();
+            playing = false;
+            btnPlay.textContent = 'PLAY';
+          } else {
+            audio.currentTime = currentSec;
+            await audio.play().catch(function () {});
+            playing = true;
+            btnPlay.textContent = 'PAUSE';
+            requestAnimationFrame(tick);
+          }
+        });
+
+        scrubber.addEventListener('input', function () {
+          const t = parseFloat(scrubber.value) || 0;
+          audio.currentTime = t;
+          window.setRenderTime(t);
+        });
+
+        audio.addEventListener('ended', function () {
+          playing = false;
+          btnPlay.textContent = 'PLAY';
+        });
+      }
+
+      window.setRenderTime(currentSec);
+    })();
+  </script>
+</body>
+</html>

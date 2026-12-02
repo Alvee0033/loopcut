@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porsche 911 GT3 RS (992) // 7-Speed PDK Explainer</title>
+  <link rel="icon" href="data:," />
+  <style>
+    :root {
+      --bg: #05070b;
+      --cyan: #00e5ff;
+      --amber: #ffaa00;
+      --red: #ff2a3c;
+      --green: #00e676;
+      --glass: rgba(10, 14, 22, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fb;
+      --muted: #9aa7bd;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, #111827 0%, #05070b 75%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    body.render-mode {
+      background: #000;
+      display: block;
+      width: 1080px;
+      height: 1920px;
+      min-height: 1920px;
+    }
+
+    /* 9:16 Phone Frame (405x720) scaling native 1080x1920 canvas by 0.375 */
+    .phone-shell {
+      position: relative;
+      width: 405px;
+      height: 720px;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 40px rgba(0, 229, 255, 0.08);
+      background: #05070b;
+    }
+
+    body.render-mode .phone-shell {
+      width: 1080px;
+      height: 1920px;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    .stage-1080 {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      transform: scale(0.375);
+      transform-origin: top left;
+      background: #05070b;
+      overflow: hidden;
+    }
+
+    body.render-mode .stage-1080 {
+      transform: none;
+    }
+
+    #pdk-stage-mount {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Fallback grid if pdk_react.js is not yet loaded */
+    .standby-grid {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(0, 229, 255, 0.09) 0%, transparent 55%),
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 60px 60px, 60px 60px;
+      z-index: 0;
+    }
+
+    /* TOP 20% HUD (0..384px) */
+    .hud-top {
+      position: absolute;
+      top: 44px;
+      left: 44px;
+      right: 44px;
+      height: 330px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .hero-card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-left: 6px solid var(--cyan);
+      border-radius: 22px;
+      padding: 34px 38px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-kicker {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.12;
+      color: #ffffff;
+    }
+
+    .hero-sub {
+      margin-top: 14px;
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .tech-card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 26px 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .tech-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .scene-tag {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .gear-badge {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .gear-badge.preselect {
+      border-color: rgba(255, 170, 0, 0.55);
+      color: var(--amber);
+      background: rgba(255, 170, 0, 0.12);
+    }
+
+    .gear-badge.manual {
+      border-color: rgba(255, 42, 60, 0.65);
+      color: #ff7a86;
+      background: rgba(255, 42, 60, 0.14);
+    }
+
+    .tech-desc {
+      font-size: 27px;
+      font-weight: 600;
+      line-height: 1.28;
+      color: #f4f7fc;
+      margin-bottom: 20px;
+    }
+
+    .clutch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .clutch-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .clutch-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .k1-text { color: var(--cyan); }
+    .k2-text { color: var(--amber); }
+
+    .clutch-track {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+    }
+
+    .clutch-fill-k1 {
+      height: 100%;
+      background: linear-gradient(90deg, #0099cc, #00e5ff);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.7);
+      transition: width 40ms linear;
+    }
+
+    .clutch-fill-k2 {
+      height: 100%;
+      background: linear-gradient(90deg, #cc7a00, #ffaa00);
+      box-shadow: 0 0 14px rgba(255, 170, 0, 0.7);
+      transition: width 40ms linear;
+    }
+
+    /* BOTTOM 22% HUD (1498..1920px) */
+    .hud-bottom {
+      position: absolute;
+      left: 44px;
+      right: 44px;
+      bottom: 48px;
+      height: 360px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .telemetry-card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 26px 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      transition: box-shadow 80ms ease;
+    }
+
+    .telemetry-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .rpm-block .rpm-label {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .rpm-value {
+      font-size: 62px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .rpm-unit {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 8px;
+    }
+
+    .right-metrics {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .shift-badge {
+      text-align: right;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(0, 229, 255, 0.10);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+    }
+
+    .shift-badge.manual {
+      background: rgba(255, 42, 60, 0.14);
+      border-color: rgba(255, 42, 60, 0.55);
+    }
+
+    .shift-badge .sb-lbl {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .shift-badge .sb-val {
+      font-size: 32px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--cyan);
+    }
+
+    .shift-badge.manual .sb-val {
+      color: #ff5566;
+    }
+
+    .gear-box {
+      width: 106px;
+      height: 106px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gear-box .gb-lbl {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    .gear-box .gb-val {
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    /* 9,000 RPM Shift-Light Tachometer Bar */
+    .tach-wrap {
+      margin-top: 6px;
+    }
+
+    .shift-lights {
+      display: grid;
+      grid-template-columns: repeat(18, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .shift-led {
+      height: 10px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .tach-bar-bg {
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tach-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #00e5ff 0%, #00e676 55%, #ffaa00 82%, #ff2a3c 100%);
+      transition: width 30ms linear;
+    }
+
+    .tach-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Controls outside phone frame in preview mode */
+    .controls-bar {
+      margin-top: 14px;
+      width: 405px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 20, 30, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    body.render-mode .controls-bar {
+      display: none !important;
+    }
+
+    .btn-play {
+      background: var(--cyan);
+      color: #041017;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+    }
+
+    .scrubber {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .time-readout {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      min-width: 72px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div class="stage-1080" id="stage-1080">
+      <div class="standby-grid"></div>
+      <div id="pdk-stage-mount"></div>
+
+      <!-- TOP 20% HUD -->
+      <div class="hud-top" id="hud-top"></div>
+
+      <!-- BOTTOM 22% HUD -->
+      <div class="hud-bottom" id="hud-bottom"></div>
+    </div>
+  </div>
+
+  <!-- Preview Playback Controls (hidden in ?render=1) -->
+  <div class="controls-bar" id="controls-bar">
+    <button class="btn-play" id="btn-play">PLAY</button>
+    <input class="scrubber" id="scrubber" type="range" min="0" max="60" step="0.01" value="0" />
+    <div class="time-readout" id="time-readout">00.0 / 60.0s</div>
+  </div>
+
+  <audio id="vo-audio" src="./pdk_full_audio.m4a?v=pdk_v5" preload="auto"></audio>
+
+  <!-- Libraries -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js" crossorigin></script>
+  <script src="./pdk_react.js?v=pdk_v5" onerror="console.warn('pdk_react.js not found yet; HUD running standalone')"></script>
+
+  <script>
+    (function () {
+      const DURATION = 60.0;
+      const BPM = 132.0;
+      const params = new URLSearchParams(window.location.search);
+      const isRender = params.get("render") === "1";
+      if (isRender) {
+        document.body.classList.add("render-mode");
+      }
+
+      const SCENES = [
+        { tag: "01 // PORSCHE 911 GT3 RS", desc: "7-Speed PDK Dual-Clutch Transmission", badge: "ZF 7DT75", mode: "hero" },
+        { tag: "02 // 4.0L FLAT-SIX BOXER", desc: "525 PS @ 8,500 RPM • 9,000 RPM redline (450 Hz firing)", badge: "1-6-2-4-3-5", mode: "tech" },
+        { tag: "03 // MANUAL CLUTCH CUT", desc: "Single-clutch shifts interrupt wheel torque for 320 ms", badge: "TORQUE DROP", mode: "manual" },
+        { tag: "04 // DUAL PARALLEL GEARBOXES", desc: "Two independent manual gearsets inside one housing", badge: "7-SPEED PDK", mode: "tech" },
+        { tag: "05 // WET MULTI-PLATE CLUTCHES", desc: "K1 drives odd gears (1,3,5,7); K2 drives evens (2,4,6)", badge: "K1 + K2", mode: "tech" },
+        { tag: "06 // CONCENTRIC INPUT SHAFTS", desc: "Solid inner shaft S1 spins inside hollow outer shaft S2", badge: "S1 / S2 COAXIAL", mode: "tech" },
+        { tag: "07 // MECHATRONIC PRE-SELECT", desc: "TCU meshes 4th dog-ring on idle S2 before the shift", badge: "3RD → 4TH PRE-SELECTED", mode: "preselect" },
+        { tag: "08 // 8 MS ZERO-GAP HANDOVER", desc: "K1 releases as K2 locks in 8 ms — 9,000 → 7,012 RPM", badge: "3RD → 4TH HANDOVER", mode: "tech" },
+        { tag: "09 // RAPID-FIRE UPSHIFTS", desc: "Ignition-cut 4→5→6→7 cracks with uninterrupted pull", badge: "4 → 5 → 6 → 7", mode: "tech" },
+        { tag: "10 // AUTOMATED THROTTLE BLIP", desc: "6,500 → 8,800 RPM rev-match in 60 ms under braking", badge: "DOWNSHIFT BLIP", mode: "tech" },
+        { tag: "11 // LAUNCH CONTROL & PTV+", desc: "Oil-cooled wet discs absorb 8,000+ RPM clutch dumps", badge: "4.27 FINAL DRIVE", mode: "tech" },
+        { tag: "12 // MOTORSPORT PRECISION", desc: "Zero torque interruption • 9,000 RPM • 8 ms PDK", badge: "992 GT3 RS", mode: "hero" },
+      ];
+
+      function lerp(a, b, u) { return a + (b - a) * Math.max(0, Math.min(1, u)); }
+
+      function computeTelemetry(t) {
+        const idx = Math.min(11, Math.max(0, Math.floor(t / 5.0)));
+        let rpm = 3000, gear = 3, k1 = 100, k2 = 0, shiftMs = 8;
+        let badgeOverride = null;
+
+        if (t < 5.0) {
+          gear = 1; k1 = 100; k2 = 0;
+          if (t < 1.5) rpm = lerp(1100, 1400, t / 1.5);
+          else if (t < 3.2) rpm = lerp(1400, 5200, (t - 1.5) / 1.7);
+          else rpm = lerp(5200, 2600, (t - 3.2) / 1.8);
+        } else if (t < 10.0) {
+          gear = 2; k1 = 0; k2 = 100;
+          rpm = t < 8.6 ? lerp(3200, 9000, (t - 5.0) / 3.6) : lerp(9000, 5800, (t - 8.6) / 1.4);
+        } else if (t < 15.0) {
+          shiftMs = 320;
+          if (t < 12.2) { gear = 2; k1 = 100; k2 = 0; rpm = lerp(5500, 8600, (t - 10.0) / 2.2); }
+          else if (t < 12.52) { gear = 2; k1 = 0; k2 = 0; rpm = lerp(8600, 6100, (t - 12.2) / 0.32); badgeOverride = "320 MS POWER CUT"; }
+          else { gear = 3; k1 = 100; k2 = 0; rpm = lerp(6100, 7400, (t - 12.52) / 2.48); }
+        } else if (t < 20.0) {
+          gear = 3; k1 = 100; k2 = 0; rpm = lerp(3200, 3800, (t - 15.0) / 5.0);
+        } else if (t < 25.0) {
+          const u = (t - 20.0) / 5.0;
+          gear = u < 0.5 ? 3 : 4;
+          k1 = u < 0.5 ? 100 : 0;
+          k2 = u < 0.5 ? 0 : 100;
+          rpm = lerp(3800, 4400, u);
+        } else if (t < 30.0) {
+          gear = 3; k1 = 100; k2 = 0; rpm = lerp(4400, 5200, (t - 25.0) / 5.0);
+        } else if (t < 35.0) {
+          gear = 3; k1 = 100; k2 = 0; rpm = lerp(5200, 7600, (t - 30.0) / 5.0);
+        } else if (t < 40.0) {
+          if (t < 37.0) {
+            gear = 3; k1 = 100; k2 = 0; rpm = lerp(7600, 9000, (t - 35.0) / 2.0);
+          } else if (t < 37.08) {
+            const u = (t - 37.0) / 0.08;
+            gear = 4; k1 = lerp(100, 0, u); k2 = lerp(0, 100, u);
+            rpm = lerp(9000, 7012, u);
+          } else {
+            gear = 4; k1 = 0; k2 = 100; rpm = lerp(7012, 8400, (t - 37.08) / 2.92);
+          }
+        } else if (t < 45.0) {
+          if (t < 41.0) { gear = 4; k1 = 0; k2 = 100; rpm = lerp(8400, 9000, t - 40.0); }
+          else if (t < 42.5) { gear = 5; k1 = 100; k2 = 0; rpm = lerp(7455, 9000, (t - 41.0) / 1.5); }
+          else if (t < 44.0) { gear = 6; k1 = 0; k2 = 100; rpm = lerp(7784, 9000, (t - 42.5) / 1.5); }
+          else { gear = 7; k1 = 100; k2 = 0; rpm = lerp(7875, 8300, t - 44.0); }
+        } else if (t < 50.0) {
+          if (t < 46.5) { gear = 6; k1 = 0; k2 = 100; rpm = lerp(8000, 6500, (t - 45.0) / 1.5); }
+          else if (t < 46.56) { gear = 5; k1 = 100; k2 = 0; rpm = lerp(6500, 8800, (t - 46.5) / 0.06); }
+          else if (t < 48.2) { gear = 5; k1 = 100; k2 = 0; rpm = lerp(8800, 6500, (t - 46.56) / 1.64); }
+          else if (t < 48.26) { gear = 4; k1 = 0; k2 = 100; rpm = lerp(6500, 8800, (t - 48.2) / 0.06); }
+          else { gear = 4; k1 = 0; k2 = 100; rpm = lerp(8800, 6200, (t - 48.26) / 1.74); }
+        } else if (t < 55.0) {
+          gear = 1; k1 = t < 51.5 ? 18 : 100; k2 = 0;
+          rpm = t < 51.5 ? lerp(4500, 8200, (t - 50.0) / 1.5) : lerp(7200, 8950, (t - 51.5) / 3.5);
+        } else {
+          gear = 7; k1 = 100; k2 = 0;
+          rpm = t < 58.2 ? lerp(8950, 7400, (t - 55.0) / 3.2) : lerp(7400, 3200, (t - 58.2) / 1.8);
+        }
+
+        return {
+          sceneIdx: idx,
+          scene: SCENES[idx],
+          rpm: Math.round(rpm),
+          gear,
+          k1: Math.round(k1),
+          k2: Math.round(k2),
+          shiftMs,
+          badgeText: badgeOverride || SCENES[idx].badge,
+        };
+      }
+
+      const hudTop = document.getElementById("hud-top");
+      const hudBottom = document.getElementById("hud-bottom");
+      const voAudio = document.getElementById("vo-audio");
+      const btnPlay = document.getElementById("btn-play");
+      const scrubber = document.getElementById("scrubber");
+      const timeReadout = document.getElementById("time-readout");
+      const stageMount = document.getElementById("pdk-stage-mount");
+
+      let reactRoot = null;
+      if (window.ReactDOM && window.PDKStage) {
+        reactRoot = ReactDOM.createRoot(stageMount);
+      }
+
+      function renderHUD(t) {
+        const tel = computeTelemetry(t);
+        const s = tel.scene;
+        const beatPhase = (t * (BPM / 60.0)) % 1.0;
+        const beatPulse = Math.exp(-5.0 * beatPhase);
+
+        // Top 20% HUD
+        if (s.mode === "hero") {
+          hudTop.innerHTML = `
+            <div class="hero-card">
+              <div class="hero-kicker">${s.tag}</div>
+              <div class="hero-title">PORSCHE 911 GT3 RS // 7-SPEED PDK</div>
+              <div class="hero-sub">${s.desc}</div>
+            </div>`;
+        } else {
+          const badgeClass = s.mode === "preselect" ? "preselect" : (s.mode === "manual" ? "manual" : "");
+          hudTop.innerHTML = `
+            <div class="tech-card">
+              <div class="tech-header">
+                <span class="scene-tag">${s.tag}</span>
+                <span class="gear-badge ${badgeClass}">${tel.badgeText}</span>
+              </div>
+              <div class="tech-desc">${s.desc}</div>
+              <div class="clutch-grid">
+                <div class="clutch-box">
+                  <div class="clutch-label-row"><span class="k1-text">K1 (ODD: 1·3·5·7)</span><span>${tel.k1}%</span></div>
+                  <div class="clutch-track"><div class="clutch-fill-k1" style="width:${tel.k1}%"></div></div>
+                </div>
+                <div class="clutch-box">
+                  <div class="clutch-label-row"><span class="k2-text">K2 (EVEN: 2·4·6)</span><span>${tel.k2}%</span></div>
+                  <div class="clutch-track"><div class="clutch-fill-k2" style="width:${tel.k2}%"></div></div>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        // Bottom 22% HUD (132 BPM subtle beat pulse on border glow)
+        const rpmPct = Math.min(100, Math.max(0, (tel.rpm / 9000) * 100));
+        const activeLeds = Math.round((tel.rpm / 9000) * 18);
+        let ledsHtml = "";
+        for (let i = 0; i < 18; i++) {
+          let bg = "rgba(255,255,255,0.10)";
+          if (i < activeLeds) {
+            if (i < 10) bg = "#00e5ff";
+            else if (i < 14) bg = "#00e676";
+            else if (i < 16) bg = "#ffaa00";
+            else bg = "#ff2a3c";
+          }
+          ledsHtml += `<div class="shift-led" style="background:${bg}"></div>`;
+        }
+
+        const isManual = tel.shiftMs > 100;
+        const glowAlpha = (0.12 + 0.16 * beatPulse).toFixed(3);
+        hudBottom.innerHTML = `
+          <div class="telemetry-card" style="box-shadow: 0 20px 50px rgba(0,0,0,0.55), 0 0 36px rgba(0,229,255,${glowAlpha});">
+            <div class="telemetry-top">
+              <div class="rpm-block">
+                <div class="rpm-label">4.0L FLAT-SIX // 9,000 RPM MAX</div>
+                <div><span class="rpm-value">${tel.rpm.toLocaleString()}</span><span class="rpm-unit">RPM</span></div>
+              </div>
+              <div class="right-metrics">
+                <div class="shift-badge ${isManual ? "manual" : ""}">
+                  <div class="sb-lbl">SHIFT TIME</div>
+                  <div class="sb-val">${tel.shiftMs} ms</div>
+                </div>
+                <div class="gear-box">
+                  <div class="gb-lbl">GEAR</div>
+                  <div class="gb-val">${tel.gear}</div>
+                </div>
+              </div>
+            </div>
+            <div class="tach-wrap">
+              <div class="shift-lights">${ledsHtml}</div>
+              <div class="tach-bar-bg"><div class="tach-bar-fill" style="width:${rpmPct.toFixed(1)}%"></div></div>
+              <div class="tach-scale"><span>0</span><span>3,000</span><span>6,000</span><span>9,000</span></div>
+            </div>
+          </div>`;
+
+        // Update 3D PDKStage if present
+        if (!reactRoot && window.ReactDOM && window.PDKStage) {
+          reactRoot = ReactDOM.createRoot(stageMount);
+        }
+        if (reactRoot && window.PDKStage) {
+          reactRoot.render(React.createElement(window.PDKStage, {
+            timeSec: t,
+            sceneIdx: tel.sceneIdx,
+            telemetry: tel,
+          }));
+        }
+      }
+
+      let currentSec = parseFloat(params.get("t") || "0") || 0;
+      let playing = false;
+
+      function updateControlsUI() {
+        scrubber.value = currentSec.toFixed(2);
+        timeReadout.textContent = `${currentSec.toFixed(1).padStart(4, "0")} / 60.0s`;
+      }
+
+      function tick() {
+        if (playing && !voAudio.paused) {
+          currentSec = voAudio.currentTime % DURATION;
+          updateControlsUI();
+        }
+        renderHUD(currentSec);
+        if (playing) {
+          requestAnimationFrame(tick);
+        }
+      }
+
+      // Expose deterministic render hook for render_pdk_video.py
+      window.setRenderTime = function (t) {
+        currentSec = Math.max(0, Math.min(DURATION, Number(t) || 0));
+        renderHUD(currentSec);
+      };
+
+      if (!isRender) {
+        btnPlay.addEventListener("click", async () => {
+          if (playing) {
+            voAudio.pause();
+            playing = false;
+            btnPlay.textContent = "PLAY";
+          } else {
+            voAudio.currentTime = currentSec;
+            await voAudio.play();
+            playing = true;
+            btnPlay.textContent = "PAUSE";
+            requestAnimationFrame(tick);
+          }
+        });
+
+        scrubber.addEventListener("input", () => {
+          currentSec = parseFloat(scrubber.value);
+          voAudio.currentTime = currentSec;
+          updateControlsUI();
+          renderHUD(currentSec);
+        });
+
+        voAudio.addEventListener("ended", () => {
+          playing = false;
+          btnPlay.textContent = "PLAY";
+        });
+      }
+
+      updateControlsUI();
+      renderHUD(currentSec);
+    })();
+  </script>
+</body>
+</html>

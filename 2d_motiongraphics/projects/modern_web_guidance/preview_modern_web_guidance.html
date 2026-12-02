@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link rel="icon" href="data:,"/>
+<title>modern-web-guidance — 2D/WebGL Explainer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0e0c0a;
+    color: #fef3c7;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  body.render-mode { display: block; width: 1080px; height: 1920px; overflow: hidden; }
+  .shell {
+    width: 405px;
+    height: 720px;
+    border-radius: 26px;
+    overflow: hidden;
+    border: 2px solid rgba(245, 158, 11, 0.25);
+    position: relative;
+    background: #0e0c0a;
+  }
+  body.render-mode .shell { width: 1080px; height: 1920px; border-radius: 0; border: none; }
+  #stage-mount { width: 1080px; height: 1920px; transform: scale(0.375); transform-origin: top left; }
+  body.render-mode #stage-mount { transform: none; }
+  .bar { margin-top: 16px; display: flex; gap: 12px; align-items: center; }
+  body.render-mode .bar { display: none; }
+  button {
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: none;
+    background: #f59e0b;
+    color: #0e0c0a;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  input[type=range] { width: 220px; accent-color: #f59e0b; }
+</style>
+</head>
+<body>
+<div class="shell"><div id="stage-mount"></div></div>
+<div class="bar">
+  <button id="play-btn">PLAY</button>
+  <input id="scrub" type="range" min="0" max="30" step="0.01" value="0"/>
+  <span id="time-txt">00.0s</span>
+</div>
+<audio id="audio" src="./modern_web_guidance_audio.m4a" preload="auto"></audio>
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script src="./vendor/three.min.js"></script>
+<script src="./vendor/gsap.min.js"></script>
+<script src="./modern_web_guidance_score.js"></script>
+<script src="./modern_web_guidance_motion.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get('render') === '1') document.body.classList.add('render-mode');
+  const root = ReactDOM.createRoot(document.getElementById('stage-mount'));
+  const audio = document.getElementById('audio');
+  const btn = document.getElementById('play-btn');
+  const scrub = document.getElementById('scrub');
+  const txt = document.getElementById('time-txt');
+  let playing = false, cur = parseFloat(params.get('t') || '0') || 0;
+  window.setRenderTime = function (t) {
+    cur = Math.max(0, Math.min(30, Number(t) || 0));
+    txt.textContent = cur.toFixed(1) + 's';
+    scrub.value = cur;
+    ReactDOM.flushSync(() => root.render(React.createElement(window.StageApp, { timeSec: cur })));
+  };
+  function loop() {
+    if (!playing) return;
+    window.setRenderTime(audio.currentTime % 30);
+    requestAnimationFrame(loop);
+  }
+  btn.onclick = async () => {
+    if (playing) {
+      audio.pause();
+      playing = false;
+      btn.textContent = 'PLAY';
+    } else {
+      audio.currentTime = cur;
+      await audio.play().catch(() => {});
+      playing = true;
+      btn.textContent = 'PAUSE';
+      requestAnimationFrame(loop);
+    }
+  };
+  scrub.oninput = () => {
+    const t = parseFloat(scrub.value);
+    audio.currentTime = t;
+    window.setRenderTime(t);
+  };
+  window.setRenderTime(cur);
+</script>
+</body>
+</html>

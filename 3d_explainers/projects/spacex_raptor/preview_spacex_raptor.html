@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<link rel="icon" href="data:,"/>
+<title>spacex_raptor — 3D Explainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #181B22; color: #F1F5F9; font-family: "JetBrains Mono", "Inter", monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
+  body.render-mode { display: block; width: 1080px; height: 1920px; overflow: hidden; }
+  .shell { width: 405px; height: 720px; border-radius: 26px; overflow: hidden; border: 2px solid rgba(245,183,39,0.28); position: relative; background: #181B22; }
+  body.render-mode .shell { width: 1080px; height: 1920px; border-radius: 0; border: none; }
+  #stage-mount { width: 1080px; height: 1920px; transform: scale(0.375); transform-origin: top left; }
+  body.render-mode #stage-mount { transform: none; }
+  .bar { margin-top: 16px; display: flex; gap: 12px; align-items: center; }
+  body.render-mode .bar { display: none; }
+  button { padding: 10px 22px; border-radius: 999px; border: none; background: #F5B727; color: #181B22; font-weight: 800; cursor: pointer; font-family: inherit; }
+  input[type=range] { width: 220px; accent-color: #F5B727; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="shell"><div id="stage-mount"></div></div>
+<div class="bar">
+  <button id="play-btn">PLAY</button>
+  <input id="scrub" type="range" min="0" max="60" step="0.01" value="0"/>
+  <span id="time-txt">00.0s</span>
+</div>
+<audio id="audio" src="./spacex_raptor_full_audio.m4a" preload="none"></audio>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script type="module">
+  import * as THREE from 'three';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+  import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  window.THREE = THREE;
+  window.THREE_POST = {
+    EffectComposer,
+    RenderPass,
+    UnrealBloomPass,
+    SMAAPass,
+    OutputPass,
+    RoomEnvironment,
+  };
+
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = './spacex_raptor_react.js';
+    s.onload = resolve;
+    s.onerror = reject;
+    document.body.appendChild(s);
+  });
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('render') === '1') document.body.classList.add('render-mode');
+  const root = ReactDOM.createRoot(document.getElementById('stage-mount'));
+  const audio = document.getElementById('audio');
+  const btn = document.getElementById('play-btn');
+  const scrub = document.getElementById('scrub');
+  const txt = document.getElementById('time-txt');
+  let playing = false, cur = parseFloat(params.get('t') || '0') || 0;
+  window.setRenderTime = function (t) {
+    cur = Math.max(0, Math.min(60, Number(t) || 0));
+    txt.textContent = cur.toFixed(1) + 's';
+    scrub.value = cur;
+    ReactDOM.flushSync(() => root.render(React.createElement(window.Stage3DApp, { timeSec: cur })));
+  };
+  function loop() {
+    if (!playing) return;
+    window.setRenderTime(audio.currentTime % 60);
+    requestAnimationFrame(loop);
+  }
+  btn.onclick = async () => {
+    if (playing) {
+      audio.pause();
+      playing = false;
+      btn.textContent = 'PLAY';
+    } else {
+      audio.currentTime = cur;
+      await audio.play().catch(() => {});
+      playing = true;
+      btn.textContent = 'PAUSE';
+      requestAnimationFrame(loop);
+    }
+  };
+  scrub.oninput = () => {
+    const t = parseFloat(scrub.value);
+    audio.currentTime = t;
+    window.setRenderTime(t);
+  };
+  window.setRenderTime(cur);
+</script>
+</body>
+</html>

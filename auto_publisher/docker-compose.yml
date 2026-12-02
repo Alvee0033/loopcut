@@ -1,0 +1,117 @@
+services:
+  postiz-postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postiz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postiz_secret_change_me}
+      POSTGRES_DB: postiz
+    volumes:
+      - postiz_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postiz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postiz-redis:
+    image: redis:7-alpine
+    restart: always
+    volumes:
+      - postiz_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  temporal:
+    image: temporalio/temporal:latest
+    restart: always
+    command: server start-dev --ip 0.0.0.0 --db-filename /tmp/temporal.db
+
+  postiz:
+    image: postiz-studio:latest
+    pull_policy: never
+    restart: always
+    mem_limit: 1400m
+    depends_on:
+      postiz-postgres:
+        condition: service_healthy
+      postiz-redis:
+        condition: service_healthy
+      temporal:
+        condition: service_started
+    ports:
+      - "5000:5000"
+    networks:
+      - default
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.postiz-https.rule=Host(`postiz.169.40.116.97.sslip.io`)"
+      - "traefik.http.routers.postiz-https.entrypoints=https"
+      - "traefik.http.routers.postiz-https.tls=true"
+      - "traefik.http.routers.postiz-https.tls.certresolver=letsencrypt"
+      - "traefik.http.services.postiz-https.loadbalancer.server.port=5000"
+      - "traefik.http.routers.postiz-http.rule=Host(`postiz.169.40.116.97.sslip.io`)"
+      - "traefik.http.routers.postiz-http.entrypoints=http"
+      - "traefik.http.routers.postiz-http.middlewares=redirect-to-https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+    environment:
+      NODE_OPTIONS: "--max-old-space-size=512"
+      TZ: "Asia/Dhaka"
+      WORKER_TOKEN: ${WORKER_TOKEN:-antigravity_worker_secret}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      INSTAGRAM_APP_ID: "1491136059388947"
+      INSTAGRAM_APP_SECRET: "2a09e7ba059d829de6fe496074d9f050"
+      X_API_KEY: ${X_API_KEY:-}
+      X_API_SECRET: ${X_API_SECRET:-}
+      X_CLIENT_ID: "RFFfRHRNb1pvaVRWbl9zVGMzRWs6MTpjaQ"
+      X_CLIENT_SECRET: "FU11xW_WeASMYyk1CCiWICqnuSQKYOMX_qFJYbsna7d9uu8lCh"
+      MAIN_URL: ${POSTIZ_PUBLIC_URL:-http://localhost:5000}
+      FRONTEND_URL: ${POSTIZ_PUBLIC_URL:-http://localhost:5000}
+      NEXT_PUBLIC_BACKEND_URL: ${POSTIZ_PUBLIC_URL:-http://localhost:5000}/api
+      DATABASE_URL: postgresql://postiz:${POSTGRES_PASSWORD:-postiz_secret_change_me}@postiz-postgres:5432/postiz
+      REDIS_URL: redis://postiz-redis:6379
+      TEMPORAL_ADDRESS: temporal:7233
+      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_change_me_32chars}
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      IS_GENERAL: "true"
+      NOT_SECURED: "true"
+      STORAGE_PROVIDER: local
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
+    volumes:
+      - postiz_uploads:/uploads
+      - postiz_config:/config
+      - ../Rendered_Videos:/videos:ro
+
+  auto-publisher:
+    build: .
+    restart: always
+    depends_on:
+      - postiz
+    ports:
+      - "8090:8090"
+    environment:
+      POSTIZ_API_URL: http://postiz:5000/api/public/v1
+      POSTIZ_API_KEY: ${POSTIZ_API_KEY:-}
+      RENDERED_DIR: /videos
+      DB_PATH: /data/publisher.db
+    volumes:
+      - ../Rendered_Videos:/videos:ro
+      - publisher_data:/data
+
+volumes:
+  postiz_pg_data:
+  postiz_redis_data:
+  postiz_uploads:
+  postiz_config:
+  publisher_data:
+
+networks:
+  coolify:
+    external: true
