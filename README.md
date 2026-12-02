@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="postiz_studio/apps/frontend/public/loopcut-logo.png" alt="LoopCut Logo" width="260" />
+  <img src="loopcut_studio/apps/frontend/public/loopcut-logo.png" alt="LoopCut Logo" width="260" />
 </p>
 
 <h1 align="center">LoopCut — Autonomous AI Video Studio &amp; Multi-Channel Auto-Publisher</h1>
@@ -12,27 +12,51 @@
   <img src="https://img.shields.io/badge/Engine-Three.js%20WebGL-blueviolet" alt="Three.js" />
   <img src="https://img.shields.io/badge/Voice-Kokoro--82M%20ONNX-emerald" alt="Kokoro-82M" />
   <img src="https://img.shields.io/badge/Render-RTX%20NVENC%201080x1920-orange" alt="NVENC" />
-  <img src="https://img.shields.io/badge/Platform-Next.js%20%2B%20NestJS%20%2B%20Temporal-blue" alt="Stack" />
+  <img src="https://img.shields.io/badge/Stack-Next.js%20%2B%20NestJS%20%2B%20Temporal-blue" alt="Stack" />
 </p>
 
 ---
 
-## Overview
+## Screenshots
 
-**LoopCut** is a full-stack autonomous video studio that researches trending topics, writes beat-synced storyboards, generates custom 3D mechanical/scientific scenes and 2D motion-graphics reels, synthesizes unique music & foley SFX, verifies every frame through a multi-agent 7-pillar QA loop, renders `1080×1920` MP4s on GPU, and auto-publishes with SEO-optimized captions to **X**, **Instagram**, and **Facebook**.
+### Video Studio — Create & Presets
+<p align="center">
+  <img src="docs/screenshots/studio_create.png" alt="LoopCut Studio Create" width="100%" />
+</p>
+
+### Multi-Automation Scheduler
+<p align="center">
+  <img src="docs/screenshots/studio_automation.png" alt="LoopCut Automations" width="100%" />
+</p>
+
+### Studio History & Render Outputs
+<p align="center">
+  <img src="docs/screenshots/studio_history.png" alt="LoopCut Studio History" width="100%" />
+</p>
+
+### Media Library, Calendar & Analytics
+| Media Library | Calendar & Launches | Analytics |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/media_library.png" alt="Media Library" width="100%" /> | <img src="docs/screenshots/calendar_launches.png" alt="Calendar & Launches" width="100%" /> | <img src="docs/screenshots/analytics.png" alt="Analytics" width="100%" /> |
+
+### Visual Style Showcase
+| Dot Matrix 3D | Cinematic 3D | After Effects 2D |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/dot_matrix_3d.png" alt="Dot Matrix 3D" width="240" /> | <img src="docs/screenshots/cinematic_3d.png" alt="Cinematic 3D" width="240" /> | <img src="docs/screenshots/after_effects.png" alt="After Effects 2D" width="240" /> |
 
 ---
 
-## Architecture
+## Repository Structure
 
-| Component | Path | Purpose |
-| :--- | :--- | :--- |
-| **LoopCut Web Studio** | `postiz_studio/` | Next.js + NestJS + PostgreSQL + Redis + Temporal dashboard for creating 2D/3D videos, managing multiple independent automations, and OAuth social publishing |
-| **3D Explainer Engine** | `3d_explainers/shared/orchestrate_3d.py` | Multi-agent Three.js 3D mechanical/scientific explainer pipeline (`dot_matrix_3d`, `cinematic_3d`, `blueprint_3d`, `isometric_3d`) |
-| **2D Motion Graphics Engine** | `2d_motiongraphics/shared/orchestrate_2d.py` | Multi-agent Three.js OrthographicCamera + React + SVG + GLSL shader pipeline (`after_effects`, `dot_matrix`, `retro_crt`, `hud_telemetry`, `minimal_vector`, `pixel_art`) |
-| **Visual & WebGL QA Probe** | `2d_motiongraphics/shared/qa_probe.py` | Playwright Chromium `1080×1920` keyframe capture, motion-liveness, over-zoom, and empty-void detection |
-| **Local GPU Video Worker** | `auto_publisher/worker.py` | Polls LoopCut jobs, runs trend research, launches `/2d-explainer` or `/3d-explainer`, normalizes MP4, and uploads |
-| **Fast VPS Deploy** | `auto_publisher/fast_deploy.sh` | Incremental Docker build & zero-`pnpm-install` deployment to production VPS |
+```text
+loopcut/
+├── loopcut_studio/         # LoopCut Web App (Next.js frontend, NestJS backend, Temporal orchestrator)
+├── 3d_explainers/          # 3D Explainer orchestrator, templates & projects
+├── 2d_motiongraphics/      # 2D Motion Graphics orchestrator, QA probe & projects
+├── auto_publisher/         # Local GPU worker (worker.py), docker-compose & fast_deploy.sh
+├── docs/screenshots/       # UI & style showcase screenshots
+└── README.md
+```
 
 ---
 
@@ -54,7 +78,7 @@
 
 ### 1. Start the LoopCut Web Stack (Docker Compose)
 ```bash
-cd postiz_studio
+cd loopcut_studio
 cp .env.example .env   # Configure DB, JWT_SECRET, FRONTEND_URL, NEXT_PUBLIC_BACKEND_URL & OAuth credentials
 docker compose up -d
 ```
